@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة متابعة البورصة المصرية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d10;--card:#14181d;--card2:#1a1f26;--line:#262d36;--text:#e8ebee;--muted:#9aa5b1;
+--green:#3ecf8e;--red:#f0717f;--gold:#c9a227}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;
+letter-spacing:0;line-height:1.6;font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
+header{padding:18px 0 6px}
+h1{font-size:24px;font-weight:700}
+h1 .accent{color:var(--gold)}
+.sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+.sub b{color:var(--text);font-weight:600}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .label{color:var(--muted);font-size:12.5px}
+.kpi .value{font-size:21px;font-weight:700;margin-top:2px}
+.kpi .hint{color:var(--muted);font-size:12px}
+.up{color:var(--green)} .down{color:var(--red)} .flat{color:var(--muted)}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin:14px 0}
+@media(min-width:760px){.grid.two{grid-template-columns:1fr 1fr}}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+section.card h2{font-size:17px;font-weight:700;margin-bottom:4px}
+section.card .note{color:var(--muted);font-size:12.5px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12.5px;white-space:nowrap}
+td.n,th.n{text-align:left}
+tr:last-child td{border-bottom:none}
+.ticker{color:var(--muted);font-size:12px;direction:ltr;unicode-bidi:embed}
+.warn{color:var(--gold);font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.controls input{flex:1 1 200px;background:var(--card2);border:1px solid var(--line);border-radius:10px;
+color:var(--text);padding:10px 12px;font:inherit;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--muted);border-radius:999px;
+padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.chip.active{color:#111;background:var(--gold);border-color:var(--gold);font-weight:600}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--text)}
+.more{display:block;margin:14px auto 0;background:var(--card2);border:1px solid var(--line);color:var(--text);
+border-radius:10px;padding:10px 26px;font:inherit;font-size:14px;cursor:pointer}
+.state{text-align:center;padding:48px 16px;color:var(--muted)}
+.state .big{font-size:18px;color:var(--text);margin-bottom:6px}
+footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:28px;line-height:1.9}
+.tablewrap{overflow-x:auto}
+@media(max-width:560px){h1{font-size:20px}.kpi .value{font-size:18px}table{font-size:13px}th,td{padding:7px 4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>لوحة متابعة <span class="accent">البورصة المصرية</span></h1>
+<div class="sub" id="headSub">جارٍ تحميل البيانات…</div>
+</header>
+
+<div id="loading" class="state"><div class="big">جارٍ التحميل…</div>يتم جلب أحدث الأسعار الرسمية المنشورة</div>
+<div id="error" class="state" hidden><div class="big">تعذّر تحميل البيانات</div>
+<span id="errorMsg"></span><br>تحقق من الاتصال ثم حدّث الصفحة.</div>
+
+<main id="content" hidden>
+<div class="kpis" id="kpis"></div>
+
+<div class="grid two">
+<section class="card"><h2>الأكثر ارتفاعاً</h2><div class="note">حسب نسبة التغير في الجلسة — للشركات المتداولة فقط</div>
+<div class="tablewrap"><table id="gainers"></table></div></section>
+<section class="card"><h2>الأكثر انخفاضاً</h2><div class="note">حسب نسبة التغير في الجلسة — للشركات المتداولة فقط</div>
+<div class="tablewrap"><table id="losers"></table></div></section>
+</div>
+
+<section class="card"><h2>الأعلى قيمة تداول</h2><div class="note">إجمالي قيمة الأسهم المتداولة في الجلسة</div>
+<div class="tablewrap"><table id="byValue"></table></div></section>
+
+<section class="card" style="margin-top:14px"><h2>كل الشركات</h2>
+<div class="note" id="tableNote"></div>
+<div class="controls"><input id="search" type="search" placeholder="ابحث باسم الشركة أو الرمز…"></div>
+<div class="chips" id="chips"></div>
+<div class="tablewrap"><table id="allTable"></table></div>
+<button class="more" id="moreBtn">عرض المزيد</button>
+</section>
+
+<div class="grid two" style="margin-top:14px">
+<section class="card"><h2>أعلى نمو في صافي الربح</h2><div class="note" id="finNote1"></div>
+<div class="tablewrap"><table id="finGrowers"></table></div></section>
+<section class="card"><h2>أكبر تراجع في صافي الربح</h2><div class="note" id="finNote2"></div>
+<div class="tablewrap"><table id="finDecliners"></table></div></section>
+<section class="card"><h2>أكبر صافي أرباح</h2><div class="note" id="finNote3"></div>
+<div class="tablewrap"><table id="finProfits"></table></div></section>
+<section class="card"><h2>أكبر صافي خسائر</h2><div class="note" id="finNote4"></div>
+<div class="tablewrap"><table id="finLosses"></table></div></section>
+</div>
+</main>
+
+<footer>
+هذه اللوحة لعرض البيانات فقط، وليست نصيحة استثمارية ولا توصية بالشراء أو البيع.<br>
+مصدر الأسعار: الإغلاقات الرسمية المنشورة من مشروع EGX Smart Investor (بيانات البورصة المصرية).<br>
+القوائم المالية: لقطة ثابتة مؤرخة كما هو موضح أعلاه، من إفصاحات الشركات الرسمية.
+</footer>
+</div>
+
+<script>
+"use strict";
+const BASE="https://raw.githubusercontent.com/kader6000-cmd/EGX-Smart-Investor-Data/main/";
+const FIN={
+ "period": "تسعة أشهر حتى 30 سبتمبر 2026",
+ "companies": 171,
+ "growers": [
+  {
+   "symbol": "",
+   "name": "كاتليست بارتنرز ميديل ايست",
+   "net": 149506908.0,
+   "prior": 3562818.0,
+   "growth": 4096.310560909931,
+   "small_base": true,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "EEII",
+   "name": "العربية للصناعات الهندسية",
+   "net": 68393379.0,
+   "prior": 8779723.0,
+   "growth": 678.9924465726311,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "ELKA",
+   "name": "القاهرة للاسكان والتعمير",
+   "net": 485246088.0,
+   "prior": 66821874.0,
+   "growth": 626.1785085524539,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "",
+   "name": "بى انفستمنتس القابضه",
+   "net": 685277953.0,
+   "prior": 130733336.0,
+   "growth": 424.1799635557376,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "CSAG",
+   "name": "القناة للتوكيلات الملاحية",
+   "net": 68448740.0,
+   "prior": 13839679.0,
+   "growth": 394.5832919968736,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "AFDI",
+   "name": "الاهلي للتنمية والاستثمار",
+   "net": 39205526.0,
+   "prior": 8530993.0,
+   "growth": 359.56579732277356,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "BIOC",
+   "name": "جلاكسو سميثكلاين",
+   "net": 125007161.0,
+   "prior": 30216330.0,
+   "growth": 313.7072933741457,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "AMIA",
+   "name": "الملتقي العربي للاستثمارات",
+   "net": 928341237.0,
+   "prior": 229820501.0,
+   "growth": 303.9418733144264,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "SNFC",
+   "name": "الشرقية الوطنية للامن الغذائي",
+   "net": 2041777.0,
+   "prior": 527135.0,
+   "growth": 287.33474347178617,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "SCFM",
+   "name": "مطاحن ومخابز جنوب القاهرة والجيزة",
+   "net": 29499000.0,
+   "prior": 9138000.0,
+   "growth": 222.81680892974393,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  }
+ ],
+ "decliners": [
+  {
+   "symbol": "SIPC",
+   "name": "سبأ الدولية للأدوية والصناعات الكيماوية",
+   "net": 2668756.0,
+   "prior": 16734926.0,
+   "growth": -84.05277680941045,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "CERA",
+   "name": "العربية للخزف - سيراميكا ريماس",
+   "net": 5337103.0,
+   "prior": 27607185.0,
+   "growth": -80.66770299108728,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "NCCW",
+   "name": "شركة النصر للأعمال المدنية",
+   "net": 1636639.0,
+   "prior": 5774942.0,
+   "growth": -71.65964610553665,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "MEPA",
+   "name": "العبوات الطبية",
+   "net": 9392757.0,
+   "prior": 30721664.0,
+   "growth": -69.42627521738406,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "KWIN",
+   "name": "القاهرة الوطنية للاستثمار والاوراق المالية",
+   "net": 13883778.0,
+   "prior": 42373642.0,
+   "growth": -67.23487209336407,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "IFAP",
+   "name": "الدوليه للمحاصيل الزراعيه",
+   "net": 42638754.0,
+   "prior": 111275045.0,
+   "growth": -61.68165647562758,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "KRDI",
+   "name": "نهر الخير للتنمية والأستثمار الزراعى والخدمات البيئية",
+   "net": 19702109.0,
+   "prior": 48631964.0,
+   "growth": -59.48732607221044,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "",
+   "name": "الوطنية للاسكان للنقابات المهنية",
+   "net": 18546932.0,
+   "prior": 45559636.0,
+   "growth": -59.29086878569443,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "SUGR",
+   "name": "الدلتا للسكر",
+   "net": 185160339.0,
+   "prior": 387167122.0,
+   "growth": -52.175603640228516,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "LUTS",
+   "name": "لوتس للتنمية والاستثمار الزراعى",
+   "net": 6360751.0,
+   "prior": 12780021.0,
+   "growth": -50.228947198130584,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  }
+ ],
+ "profits": [
+  {
+   "symbol": "COMI",
+   "name": "البنك التجاري الدولي -مصر (سى اى بى )",
+   "net": 63079356000.0,
+   "prior": 62100264000.0,
+   "growth": 1.5766309785736177,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "CCAP",
+   "name": "القلعة للاستثمارات المالية",
+   "net": 37066943000.0,
+   "prior": -4329972000.0,
+   "growth": 956.0550276075687,
+   "small_base": false,
+   "sign_flip": true,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "QNBE",
+   "name": "بنك قطر الوطني",
+   "net": 28054041080.0,
+   "prior": 22211478771.0,
+   "growth": 26.304247318410116,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "ETEL",
+   "name": "المصرية للاتصالات",
+   "net": 24392961000.0,
+   "prior": 16987151000.0,
+   "growth": 43.59653952566855,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "SWDY",
+   "name": "السويدى اليكتريك",
+   "net": 16403416193.0,
+   "prior": 14131839260.0,
+   "growth": 16.074177544813086,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "HDBK",
+   "name": "بنك التعمير والاسكان",
+   "net": 16241345610.0,
+   "prior": 14453833127.0,
+   "growth": 12.367048016217213,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "TMGH",
+   "name": "مجموعة طلعت مصطفى القابضة",
+   "net": 15007777825.0,
+   "prior": 12632197167.0,
+   "growth": 18.805759810382796,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "BQDC",
+   "name": "بنك القاهرة",
+   "net": 13110725000.0,
+   "prior": 12522871000.0,
+   "growth": 4.694243037399331,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "ABUK",
+   "name": "ابوقير للاسمدة والصناعات الكيماوية",
+   "net": 12969606637.0,
+   "prior": 6395982775.0,
+   "growth": 102.77738532527552,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "MFPC",
+   "name": "مصر لإنتاج الأسمدة - موبكو",
+   "net": 12139836463.0,
+   "prior": 7784494425.0,
+   "growth": 55.94893900897103,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  }
+ ],
+ "losses": [
+  {
+   "symbol": "OIH",
+   "name": "اوراسكوم للاستثمار القابضه",
+   "net": -884128000.0,
+   "prior": -806298000.0,
+   "growth": -9.652758657469075,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "EGCH",
+   "name": "الصناعات الكيماوية المصرية - كيما",
+   "net": -493079000.0,
+   "prior": 482705000.0,
+   "growth": -202.1491387079065,
+   "small_base": false,
+   "sign_flip": true,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "ACTF",
+   "name": "اكت فاينانشال للاستشارات",
+   "net": -398329849.0,
+   "prior": 546764293.0,
+   "growth": -172.85220598705044,
+   "small_base": false,
+   "sign_flip": true,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "GDWA",
+   "name": "جدوى للتنمية الصناعية",
+   "net": -370865817.0,
+   "prior": null,
+   "growth": null,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "ELEC",
+   "name": "الكابلات الكهربائية المصرية",
+   "net": -171760885.0,
+   "prior": 526506757.0,
+   "growth": -132.62273137360705,
+   "small_base": false,
+   "sign_flip": true,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "MPCO",
+   "name": "المنصورة للدواجن",
+   "net": -115763206.0,
+   "prior": 65433535.0,
+   "growth": -276.91724281746355,
+   "small_base": false,
+   "sign_flip": true,
+   "scope": "consolidated"
+  },
+  {
+   "symbol": "ECAP",
+   "name": "العز للسيراميك و البورسلين - الجوهره",
+   "net": -65792915.0,
+   "prior": -63584100.0,
+   "growth": -3.473848021753866,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "AIHC",
+   "name": "ارابيا انفستمنتس هولدنج",
+   "net": -41166268.0,
+   "prior": -13444887.0,
+   "growth": -206.18530300775305,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "",
+   "name": "العربيه وبولفارا للغزل والنسيج - يونيراب",
+   "net": -41018404.0,
+   "prior": -30531146.0,
+   "growth": -34.349375552427674,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  },
+  {
+   "symbol": "PRCL",
+   "name": "العامة لمنتجات الخزف والصيني",
+   "net": -24932571.0,
+   "prior": -28578615.0,
+   "growth": 12.75794505786932,
+   "small_base": false,
+   "sign_flip": false,
+   "scope": "standalone"
+  }
+ ]
+};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(n,d=2)=>n==null||!isFinite(n)?"—":Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtInt=n=>n==null||!isFinite(n)?"—":Math.round(n).toLocaleString("en-US");
+function money(n){ // EGP compact, truncate not round-up beyond shown precision
+  if(n==null||!isFinite(n))return"—";
+  const a=Math.abs(n),s=n<0?"-":"";
+  if(a>=1e9)return s+fmt(Math.trunc(a/1e7)/100)+" مليار";
+  if(a>=1e6)return s+fmt(Math.trunc(a/1e4)/100)+" مليون";
+  if(a>=1e3)return s+fmtInt(Math.trunc(a/1e3))+" ألف";
+  return s+fmtInt(a);
+}
+const chgCls=v=>v>0.004?"up":v<-0.004?"down":"flat";
+const chgTxt=v=>v==null?"—":(v>0?"+":"")+fmt(v)+"%";
+const ticker=r=>(r.reuters_code||"").replace(/\.CA$/,"");
+const price=r=>r.close_price??r.last_price;
+
+async function getJSON(path){
+  const res=await fetch(BASE+path+"?t="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw new Error(path+" → HTTP "+res.status);
+  return res.json();
+}
+async function getText(path){
+  const res=await fetch(BASE+path+"?t="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw new Error(path+" → HTTP "+res.status);
+  return res.text();
+}
+
+let ROWS=[],sector="الكل",query="",sortKey="traded_value",sortDir=-1,shown=50;
+
+function miniTable(el,rows,cols){
+  el.innerHTML="<thead><tr>"+cols.map(c=>`<th class="${c.n?"n":""}">${c.h}</th>`).join("")+"</tr></thead><tbody>"+
+    rows.map(r=>"<tr>"+cols.map(c=>`<td class="${c.n?"n num":""}">${c.f(r)}</td>`).join("")+"</tr>").join("")+"</tbody>";
+}
+const nameCell=r=>`${esc(r.company_name_ar)} <span class="ticker">${esc(ticker(r))}</span>`;
+const chgCell=r=>`<span class="${chgCls(r.change_percent)}">${chgTxt(r.change_percent)}</span>`;
+
+function renderTable(){
+  let rows=ROWS.filter(r=>(sector==="الكل"||r.sector_ar===sector)&&
+    (!query||(r.company_name_ar||"").includes(query)||ticker(r).toLowerCase().includes(query.toLowerCase())));
+  rows.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];
+    if(x==null)return 1; if(y==null)return -1; return (x-y)*sortDir;});
+  const page=rows.slice(0,shown);
+  const arrow=k=>sortKey===k?(sortDir<0?" ▼":" ▲"):"";
+  $("allTable").innerHTML=`<thead><tr><th>الشركة</th><th>الرمز</th>
+    <th class="n sortable" data-k="close_price">السعر${arrow("close_price")}</th>
+    <th class="n sortable" data-k="change_percent">التغير %${arrow("change_percent")}</th>
+    <th class="n sortable" data-k="traded_value">القيمة المتداولة${arrow("traded_value")}</th>
+    <th class="n sortable" data-k="market_cap">القيمة السوقية${arrow("market_cap")}</th>
+    <th>القطاع</th></tr></thead><tbody>`+
+    page.map(r=>`<tr><td>${esc(r.company_name_ar)}</td><td><span class="ticker">${esc(ticker(r))}</span></td>
+      <td class="n num">${fmt(price(r))}</td><td class="n num">${chgCell(r)}</td>
+      <td class="n num">${money(r.traded_value)}</td><td class="n num">${money(r.market_cap)}</td>
+      <td>${esc(r.sector_ar||"—")}</td></tr>`).join("")+"</tbody>";
+  $("tableNote").textContent=`عرض ${page.length} من ${rows.length} شركة — اضغط على عنوان عمود للترتيب`;
+  $("moreBtn").hidden=shown>=rows.length;
+  document.querySelectorAll("th.sortable").forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k;
+    if(sortKey===k)sortDir*=-1; else{sortKey=k;sortDir=-1;}
+    shown=50;renderTable();});
+}
+
+function finTable(el,rows,mode){
+  const cols=[{h:"الشركة",f:r=>`${esc(r.name)}${r.symbol?` <span class="ticker">${esc(r.symbol)}</span>`:""}${r.small_base?' <span class="warn">⚠ قاعدة صغيرة</span>':""}`},
+    {h:"صافي الربح",n:1,f:r=>money(r.net)+" ج"}];
+  if(mode==="growth")cols.push({h:"النمو السنوي",n:1,f:r=>`<span class="${chgCls(r.growth)}">${chgTxt(r.growth)}</span>`});
+  miniTable(el,rows,cols);
+}
+
+async function load(){
+  try{
+    const [version,pricesTxt,markets,sameDay]=await Promise.all([
+      getJSON("version.json"),getText("prices.jsonl"),
+      getJSON("markets/latest.json").catch(()=>null),
+      getJSON("same-day/latest.json").catch(()=>null)]);
+    ROWS=pricesTxt.trim().split("\n").filter(Boolean).map(l=>JSON.parse(l));
+    const session=version.prices_through;
+    const upd=new Date(version.published_at).toLocaleString("ar-EG",
+      {timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"});
+    let status="";
+    if(sameDay&&sameDay.market_status){
+      status=sameDay.market_status==="OPEN"
+        ?` · السوق مفتوح الآن (جلسة ${esc(sameDay.current_session_date||"")}) — الأسعار أدناه إغلاقات رسمية لآخر جلسة مكتملة`
+        :` · السوق مغلق`;
+    }
+    $("headSub").innerHTML=`إغلاقات رسمية لجلسة <b class="num">${esc(session)}</b> · آخر تحديث للبيانات: <b>${esc(upd)}</b> (بتوقيت القاهرة)${status}<br>المصدر: ${esc(version.source||"البورصة المصرية")}`;
+
+    const traded=ROWS.filter(r=>(r.traded_value||0)>0);
+    const gainers=ROWS.filter(r=>r.change_percent>0.004).length;
+    const losers=ROWS.filter(r=>r.change_percent<-0.004).length;
+    const flat=ROWS.length-gainers-losers;
+    const totalValue=ROWS.reduce((s,r)=>s+(r.traded_value||0),0);
+    let kpis=[
+      ["شركة في الجلسة",fmtInt(ROWS.length),""],
+      ["صاعدة",`<span class="up">${fmtInt(gainers)}</span>`,""],
+      ["هابطة",`<span class="down">${fmtInt(losers)}</span>`,""],
+      ["ثابتة",fmtInt(flat),""],
+      ["إجمالي قيمة التداول",money(totalValue)+" ج",""]];
+    if(markets&&markets.usd_egp){
+      kpis.push(["الدولار / الجنيه",fmt(markets.usd_egp),"بتاريخ "+esc(markets.date||"")]);
+      const g=markets.metals&&markets.metals.gold;
+      if(g&&g.egp_per_gram_21)kpis.push(["ذهب عيار 21 (جرام)",fmtInt(g.egp_per_gram_21)+" ج","بتاريخ "+esc(markets.date||"")]);
+    }
+    $("kpis").innerHTML=kpis.map(k=>`<div class="kpi"><div class="label">${k[0]}</div>
+      <div class="value num">${k[1]}</div>${k[2]?`<div class="hint">${k[2]}</div>`:""}</div>`).join("");
+
+    const byChg=[...traded].filter(r=>r.change_percent!=null).sort((a,b)=>b.change_percent-a.change_percent);
+    miniTable($("gainers"),byChg.slice(0,10),[
+      {h:"الشركة",f:nameCell},{h:"السعر",n:1,f:r=>fmt(price(r))},{h:"التغير",n:1,f:chgCell}]);
+    miniTable($("losers"),byChg.slice(-10).reverse(),[
+      {h:"الشركة",f:nameCell},{h:"السعر",n:1,f:r=>fmt(price(r))},{h:"التغير",n:1,f:chgCell}]);
+    miniTable($("byValue"),[...ROWS].sort((a,b)=>(b.traded_value||0)-(a.traded_value||0)).slice(0,10),[
+      {h:"الشركة",f:nameCell},{h:"السعر",n:1,f:r=>fmt(price(r))},
+      {h:"التغير",n:1,f:chgCell},{h:"قيمة التداول",n:1,f:r=>money(r.traded_value)+" ج"}]);
+
+    const sectors=["الكل",...new Set(ROWS.map(r=>r.sector_ar).filter(Boolean))];
+    $("chips").innerHTML=sectors.map(s=>
+      `<button class="chip${s===sector?" active":""}" data-s="${esc(s)}">${esc(s)}</button>`).join("");
+    document.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{
+      sector=ch.dataset.s;shown=50;
+      document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("active",c.dataset.s===sector));
+      renderTable();});
+    $("search").oninput=e=>{query=e.target.value.trim();shown=50;renderTable();};
+    $("moreBtn").onclick=()=>{shown+=50;renderTable();};
+    renderTable();
+
+    const finNote=`لقطة قوائم مالية ثابتة: ${FIN.period} — مقارنة بنفس الفترة من العام السابق (${FIN.companies} شركة بالجنيه)`;
+    ["finNote1","finNote2","finNote3","finNote4"].forEach(id=>$(id).textContent=finNote);
+    finTable($("finGrowers"),FIN.growers,"growth");
+    finTable($("finDecliners"),FIN.decliners,"growth");
+    finTable($("finProfits"),FIN.profits,"abs");
+    finTable($("finLosses"),FIN.losses,"abs");
+
+    $("loading").hidden=true;$("content").hidden=false;
+  }catch(e){
+    $("loading").hidden=true;$("error").hidden=false;
+    $("errorMsg").textContent="حدث خطأ أثناء جلب البيانات ("+e.message+"). لم يتم عرض أي أرقام قديمة.";
+    $("headSub").textContent="";
+  }
+}
+load();
+</script>
+</body>
+</html>
